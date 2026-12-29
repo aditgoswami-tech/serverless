@@ -1,0 +1,119 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Serverless Resume API with API Gateway, Lambda, DynamoDB, API Key, and Usage Plan
+
+Parameters:
+  StageName:
+    Type: String
+    Default: prod
+
+Globals:
+  Function:
+    Runtime: python3.12
+    Timeout: 10
+    MemorySize: 128
+    Environment:
+      Variables:
+        TABLE_NAME: !Ref ResumeTable
+
+Resources:
+  ResumeTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "${AWS::StackName}-ResumeTable"
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: PK
+          AttributeType: S
+        - AttributeName: SK
+          AttributeType: S
+      KeySchema:
+        - AttributeName: PK
+          KeyType: HASH
+        - AttributeName: SK
+          KeyType: RANGE
+
+  ResumeApi:
+    Type: AWS::Serverless::Api
+    Properties:
+      StageName: !Ref StageName
+      EndpointConfiguration: REGIONAL
+      Auth:
+        ApiKeyRequired: true
+        UsagePlan:
+          CreateUsagePlan: PER_API
+          Description: Throttling and quota plan for Resume API
+          Quota:
+            Limit: 1000
+            Period: DAY
+          Throttle:
+            BurstLimit: 20
+            RateLimit: 10
+
+  ResumeApiKey:
+    Type: AWS::ApiGateway::ApiKey
+    DependsOn: ResumeApiStage
+    Properties:
+      Name: !Sub "${AWS::StackName}-api-key"
+      Enabled: true
+      StageKeys:
+        - RestApiId: !Ref ResumeApi
+          StageName: !Ref StageName
+
+  ResumeApiUsagePlanKey:
+    Type: AWS::ApiGateway::UsagePlanKey
+    Properties:
+      KeyId: !Ref ResumeApiKey
+      KeyType: API_KEY
+      UsagePlanId: !Ref ResumeApiUsagePlan
+
+  ResumeFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/
+      Handler: app.lambda_handler
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref ResumeTable
+      Events:
+        GetProfile:
+          Type: Api
+          Properties:
+            RestApiId: !Ref ResumeApi
+            Path: /profile
+            Method: GET
+        GetExperience:
+          Type: Api
+          Properties:
+            RestApiId: !Ref ResumeApi
+            Path: /experience
+            Method: GET
+        GetEducation:
+          Type: Api
+          Properties:
+            RestApiId: !Ref ResumeApi
+            Path: /education
+            Method: GET
+        GetSkills:
+          Type: Api
+          Properties:
+            RestApiId: !Ref ResumeApi
+            Path: /skills
+            Method: GET
+        GetResume:
+          Type: Api
+          Properties:
+            RestApiId: !Ref ResumeApi
+            Path: /resume
+            Method: GET
+
+Outputs:
+  ApiBaseUrl:
+    Description: Base URL for the Resume API
+    Value: !Sub "https://${ResumeApi}.execute-api.${AWS::Region}.amazonaws.com/${StageName}"
+  TableName:
+    Description: DynamoDB Table Name
+    Value: !Ref ResumeTable
+  ApiKeyId:
+    Description: API Gateway Key ID (retrieve value via AWS CLI)
+    Value: !Ref ResumeApiKey

@@ -1,0 +1,33 @@
+{
+  "profile": {
+    "name": "Alex Rivera",
+    "title": "Cloud & Backend Engineer",
+    "location": "Mumbai, India",
+    "email": "alex.rivera@example.com",
+    "summary": "Building scalable serverless APIs and event-driven systems on AWS."
+  },
+  "experience": [
+    {
+      "id": "EXP#01",
+      "role": "Junior Cloud Engineer",
+      "company": "Nimbus Systems",
+      "period": "2024 - Present",
+      "highlights": [
+        "Automated Lambda and API Gateway deployments with AWS SAM",
+        "Reduced p95 read latency by 35% using DynamoDB single-table patterns"
+      ]
+    }
+  ],
+  "education": [
+    {
+      "id": "EDU#01",
+      "degree": "B.Tech in Computer Engineering",
+      "institution": "University of Mumbai",
+      "year": "2024"
+    }
+  ],
+  "skills": [
+    { "id": "SKILL#01", "category": "Cloud", "items": ["AWS Lambda", "API Gateway", "DynamoDB", "SAM"] },
+    { "id": "SKILL#02", "category": "Languages", "items": ["Python", "TypeScript", "SQL"] }
+  ]
+}
